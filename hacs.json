@@ -1,5 +1,5 @@
 {
-  "name": "EnergyID Stroomplanner Card",
+  "name": "EnergyID Planner Card",
   "render_readme": true,
-  "filename": "stroomplanner-card.js"
+  "filename": "energyid-planner-card.js"
 }

@@ -1,4 +1,6 @@
-const CARD_TYPE = "energyid-stroomplanner-card";
+const CARD_TYPE = "energyid-planner-card";
+// Card type used by v0.1.0; still registered so existing dashboards keep rendering.
+const LEGACY_CARD_TYPE = "energyid-stroomplanner-card";
 
 const STATE_META = {
   very_bad_moment: {
@@ -47,53 +49,29 @@ const LABEL_FIELDS = Object.fromEntries(
 const TEXT = {
   nl: {
     title: "Stroomplanner",
-    unavailable: "Dit stuursignaal is momenteel niet beschikbaar.",
+    unavailable: "Niet beschikbaar",
     loading: "Planning laden…",
     noSchedule: "Er is nog geen planning beschikbaar.",
     refresh: "Planning vernieuwen",
     now: "Nu",
     next: "Volgende wijziging",
+    at: "om",
     perBar: "per balk",
-    providerDescription: "Beschrijving van de signaalaanbieder",
-    defaultInterpretation: "Standaardinterpretatie voor verbruik",
-    missingDescription:
-      "De signaalaanbieder heeft niet beschreven waarop deze stroomplanner van toepassing is.",
-    meaningNote:
-      "De signaalaanbieder bepaalt wat dit voor jouw installatie betekent. Controleer die betekenis voordat je er een automatisering aan koppelt.",
-    advice: {
-      very_bad_moment: "Het relevante verbruik wordt sterk ontmoedigd.",
-      bad_moment: "Het relevante verbruik wordt ontmoedigd.",
-      neutral: "Normale werking; het signaal stimuleert of ontmoedigt niet.",
-      good_moment: "Het relevante verbruik wordt aangemoedigd.",
-      very_good_moment: "Het relevante verbruik wordt sterk aangemoedigd.",
-    },
   },
   en: {
-    title: "Electricity planner",
-    unavailable: "This control signal is currently unavailable.",
+    title: "Energy planner",
+    unavailable: "Unavailable",
     loading: "Loading schedule…",
     noSchedule: "No schedule is available yet.",
     refresh: "Refresh schedule",
     now: "Now",
     next: "Next change",
+    at: "at",
     perBar: "per bar",
-    providerDescription: "Signal provider description",
-    defaultInterpretation: "Default interpretation for consumption",
-    missingDescription:
-      "The signal provider has not described what this electricity planner applies to.",
-    meaningNote:
-      "The signal provider determines what this means for your installation. Verify that meaning before attaching an automation.",
-    advice: {
-      very_bad_moment: "The relevant consumption is strongly discouraged.",
-      bad_moment: "The relevant consumption is discouraged.",
-      neutral: "Normal operation; consumption is neither encouraged nor discouraged.",
-      good_moment: "The relevant consumption is encouraged.",
-      very_good_moment: "The relevant consumption is strongly encouraged.",
-    },
   },
 };
 
-class EnergyIDStroomplannerCard extends HTMLElement {
+class EnergyIDPlannerCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -122,7 +100,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
         schema.name === "entity"
           ? "Select an EnergyID directive sensor. Custom labels only change this card, not the entity states used by automations."
           : undefined,
-      assertConfig: (config) => EnergyIDStroomplannerCard._assertConfig(config),
+      assertConfig: (config) => EnergyIDPlannerCard._assertConfig(config),
     };
   }
 
@@ -145,7 +123,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
 
   static getStubConfig(hass) {
     const entity = Object.keys(hass?.states || {}).find((entityId) =>
-      EnergyIDStroomplannerCard.supportsEntity(hass, entityId),
+      EnergyIDPlannerCard.supportsEntity(hass, entityId),
     );
     return entity ? { entity } : {};
   }
@@ -163,7 +141,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
   }
 
   setConfig(config) {
-    EnergyIDStroomplannerCard._assertConfig(config);
+    EnergyIDPlannerCard._assertConfig(config);
     this._config = { ...config };
     this._schedule = undefined;
     this._scheduleKey = undefined;
@@ -174,7 +152,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
     this._hass = hass;
     this._render();
     const stateObj = hass.states[this._config?.entity];
-    if (!EnergyIDStroomplannerCard.supportsEntity(hass, this._config?.entity)) return;
+    if (!EnergyIDPlannerCard.supportsEntity(hass, this._config?.entity)) return;
     const scheduleKey = `${this._config.entity}:${stateObj.attributes.next_change || stateObj.last_updated}`;
     if (scheduleKey !== this._scheduleKey && !this._loading) {
       this._loadSchedule(scheduleKey);
@@ -197,7 +175,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
     const customLabel = this._config?.labels?.[state];
     return typeof customLabel === "string" && customLabel.trim()
       ? customLabel.trim()
-      : STATE_META[state]?.[language] || state || "—";
+      : STATE_META[state]?.[language] || TEXT[language].unavailable;
   }
 
   _formatTime(timestamp) {
@@ -360,7 +338,7 @@ class EnergyIDStroomplannerCard extends HTMLElement {
     const provider = stateObj?.attributes?.provider || this._schedule?.provider?.display_name || "EnergyID";
     const description =
       this._schedule?.description || stateObj?.attributes?.description || "";
-    const advice = text.advice[state] || text.unavailable;
+    const signal = STATE_META[state] ? stateObj?.attributes?.raw_signal || meta.symbol : "";
     const nextState = stateObj?.attributes?.next_state;
     const nextMeta = STATE_META[nextState];
     const interval = stateObj?.attributes?.interval || this._schedule?.interval || "";
@@ -383,18 +361,12 @@ class EnergyIDStroomplannerCard extends HTMLElement {
         .eyebrow { color:var(--secondary-text-color); font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
         h2 { margin:3px 0 0; font-size:21px; line-height:1.2; }
         .signal { flex:0 0 auto; min-width:42px; padding:8px 10px; border-radius:14px; color:${this._escape(currentForeground)}; text-align:center; font-weight:800; background:${this._escape(currentColor)}; }
-        .state { margin-top:16px; font-size:18px; font-weight:650; }
-        .context { margin-top:14px; padding:11px 12px; border-radius:12px; background:var(--secondary-background-color); }
-        .context-label { color:var(--secondary-text-color); font-size:12px; }
-        .context-value { margin-top:4px; line-height:1.4; }
-        .advice { margin-top:12px; line-height:1.4; }
-        .advice-label { color:var(--secondary-text-color); font-size:12px; }
-        .advice-value { margin-top:4px; }
-        .meaning-note { margin-top:6px; color:var(--secondary-text-color); font-size:12px; line-height:1.35; }
+        .description { margin:14px 0 0; color:var(--secondary-text-color); line-height:1.4; }
         .facts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
         .fact { background:var(--secondary-background-color); border-radius:12px; padding:10px 12px; min-width:0; }
         .fact-label { color:var(--secondary-text-color); font-size:12px; }
         .fact-value { margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+        .fact-sub { margin-top:2px; min-height:1.3em; color:var(--secondary-text-color); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .timeline { display:grid; gap:1px; height:36px; margin-top:6px; }
         .slot { display:block; background:var(--slot-color); border-radius:3px; opacity:.9; position:relative; }
         .slot.current::after { content:""; position:absolute; inset:-4px -2px; border:2px solid var(--primary-text-color); border-radius:5px; }
@@ -412,19 +384,10 @@ class EnergyIDStroomplannerCard extends HTMLElement {
             <div><div class="eyebrow">${this._escape(text.title)} · ${this._escape(provider)}</div><h2>${this._escape(title)}</h2></div>
             <div class="signal">${this._escape(meta.symbol)}</div>
           </div>
-          <div class="state">${this._escape(stateLabel)}</div>
-          <div class="context">
-            <div class="context-label">${this._escape(text.providerDescription)}</div>
-            <div class="context-value">${this._escape(description || text.missingDescription)}</div>
-          </div>
-          <div class="advice">
-            <div class="advice-label">${this._escape(text.defaultInterpretation)}</div>
-            <div class="advice-value">${this._escape(advice)}</div>
-            <div class="meaning-note">${this._escape(text.meaningNote)}</div>
-          </div>
+          ${description ? `<p class="description">${this._escape(description)}</p>` : ""}
           <div class="facts">
-            <div class="fact"><div class="fact-label">${this._escape(text.now)}</div><div class="fact-value">${this._escape(stateObj?.attributes?.raw_signal || meta.symbol)}</div></div>
-            <div class="fact"><div class="fact-label">${this._escape(text.next)}</div><div class="fact-value">${this._escape(nextMeta ? this._stateLabel(nextState, language) : "—")} · ${this._escape(this._formatTime(stateObj?.attributes?.next_change))}</div></div>
+            <div class="fact"><div class="fact-label">${this._escape(text.now)}</div><div class="fact-value">${this._escape(stateLabel)}</div><div class="fact-sub">${this._escape(signal)}</div></div>
+            <div class="fact"><div class="fact-label">${this._escape(text.next)}</div><div class="fact-value">${this._escape(nextMeta ? this._stateLabel(nextState, language) : "—")}</div><div class="fact-sub">${nextMeta ? `${this._escape(text.at)} ${this._escape(this._formatTime(stateObj?.attributes?.next_change))}` : ""}</div></div>
           </div>
           ${status}
           <div class="footer"><span>${this._escape(interval)} · ${this._escape(intervalLabel)} ${this._escape(text.perBar)}</span><button type="button">${this._escape(text.refresh)}</button></div>
@@ -442,18 +405,21 @@ class EnergyIDStroomplannerCard extends HTMLElement {
 }
 
 if (!customElements.get(CARD_TYPE)) {
-  customElements.define(CARD_TYPE, EnergyIDStroomplannerCard);
+  customElements.define(CARD_TYPE, EnergyIDPlannerCard);
+}
+if (!customElements.get(LEGACY_CARD_TYPE)) {
+  customElements.define(LEGACY_CARD_TYPE, class extends EnergyIDPlannerCard {});
 }
 
 window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === CARD_TYPE)) {
   window.customCards.push({
     type: CARD_TYPE,
-    name: "EnergyID Stroomplanner",
+    name: "EnergyID Planner",
     description: "A 24-hour color planner for EnergyID directive signals.",
     preview: false,
     getEntitySuggestion: (hass, entityId) =>
-      EnergyIDStroomplannerCard.supportsEntity(hass, entityId)
+      EnergyIDPlannerCard.supportsEntity(hass, entityId)
         ? { config: { type: `custom:${CARD_TYPE}`, entity: entityId } }
         : null,
   });
