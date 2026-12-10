@@ -14,6 +14,12 @@ The planner's provider decides what a signal means for your installation, for
 example which consumption a "Very good moment" encourages. Read the planner's
 description in EnergyID before you base an automation on the directive sensor.
 
+## HACS installation
+
+The card is in the HACS default store. In HACS, search for "EnergyID Planner"
+under Frontend, download it, and add a dashboard card. HACS registers the
+JavaScript module resource for you.
+
 ## Local installation
 
 1. Copy `energyid-planner-card.js` to `<config>/www/`.

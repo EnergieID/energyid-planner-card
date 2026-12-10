@@ -57,12 +57,14 @@ const TEXT = {
     next: "Volgende wijziging",
     at: "om",
     perBar: "per balk",
+    actionUnavailable: "De planning komt vrij met Home Assistant 2027.1.",
   },
   en: {
     title: "Energy planner",
     unavailable: "Unavailable",
     loading: "Loading schedule…",
     noSchedule: "No schedule is available yet.",
+    actionUnavailable: "The schedule arrives with Home Assistant 2027.1.",
     refresh: "Refresh schedule",
     now: "Now",
     next: "Next change",
@@ -236,6 +238,13 @@ class EnergyIDPlannerCard extends HTMLElement {
 
   async _loadSchedule(scheduleKey, force = false) {
     if (!this._hass || !this._config?.entity || this._loading) return;
+    // The timeline action ships with 2027.1; skip the call when the
+    // integration does not register it yet, and keep the Now/Next boxes.
+    if (!this._hass.services?.energyid?.get_directive_schedule) {
+      this._schedule = undefined;
+      this._scheduleKey = scheduleKey;
+      return;
+    }
     this._loading = true;
     this._error = undefined;
     this._render();
@@ -347,6 +356,8 @@ class EnergyIDPlannerCard extends HTMLElement {
       ? `<div class="status">${text.loading}</div>`
       : this._error
         ? `<div class="status error">${this._escape(this._error)}</div>`
+        : !this._hass.services?.energyid?.get_directive_schedule
+          ? `<div class="status">${text.actionUnavailable}</div>`
         : this._schedule?.data?.length
           ? this._timeline()
           : `<div class="status">${text.noSchedule}</div>`;
