@@ -16,9 +16,9 @@ description in EnergyID before you base an automation on the directive sensor.
 
 ## HACS installation
 
-The card is in the HACS default store. In HACS, search for "EnergyID Planner"
-under Frontend, download it, and add a dashboard card. HACS registers the
-JavaScript module resource for you.
+Add `https://github.com/EnergieID/energyid-planner-card` as a custom
+repository in HACS (type: Dashboard), download "EnergyID Planner card", and
+add a dashboard card. HACS registers the JavaScript module resource for you.
 
 ## Local installation
 
