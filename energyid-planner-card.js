@@ -356,7 +356,7 @@ class EnergyIDPlannerCard extends HTMLElement {
       ? `<div class="status">${text.loading}</div>`
       : this._error
         ? `<div class="status error">${this._escape(this._error)}</div>`
-        : !this._hass.services?.energyid?.get_directive_schedule
+        : !this._hass?.services?.energyid?.get_directive_schedule
           ? `<div class="status">${text.actionUnavailable}</div>`
         : this._schedule?.data?.length
           ? this._timeline()
